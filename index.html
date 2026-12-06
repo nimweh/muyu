@@ -274,15 +274,22 @@
     if(navigator.vibrate){ try{ navigator.vibrate(12); }catch(e){} }
   }
 
+  function onTouch(e){
+    if(e.cancelable) e.preventDefault();
+    tapFish();
+  }
+  fish.addEventListener('touchstart',onTouch,{passive:false});
   if(window.PointerEvent){
     fish.addEventListener('pointerdown',function(e){
       if(e.cancelable) e.preventDefault();
       tapFish();
     },{passive:false});
-  }else{
-    fish.addEventListener('touchstart',function(e){ e.preventDefault(); tapFish(); },{passive:false});
-    fish.addEventListener('click',tapFish);
   }
+  fish.addEventListener('click',function(){
+    /* 触摸后浏览器可能再补一个 click，避免重复计数 */
+    if(Date.now()-lastTapAt<600) return;
+    tapFish();
+  });
   fish.addEventListener('keydown',function(e){
     if(e.key===' '||e.key==='Enter'){ e.preventDefault(); tapFish(); }
   });
