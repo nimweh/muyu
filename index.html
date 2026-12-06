@@ -162,7 +162,7 @@
   setTimeout(fit,800);
 
   var muted=false;
-  var raws=null, actx=null, buffer=null, decoding=false, primed=false;
+  var raws=null, actx=null, buffer=null, decoding=false, primed=false, pendingPlay=false;
 
   function b64ToBuf(b64){
     var bin=atob(b64), n=bin.length, bytes=new Uint8Array(n);
@@ -182,7 +182,10 @@
     if(!raw) return;
     decoding=true;
     try{
-      ctx.decodeAudioData(raw.slice(0), function(b){ buffer=b; decoding=false; }, function(){ decoding=false; });
+      ctx.decodeAudioData(raw.slice(0), function(b){
+        buffer=b; decoding=false;
+        if(pendingPlay){ pendingPlay=false; startBuffer(ctx); }
+      }, function(){ decoding=false; });
     }catch(e){ decoding=false; }
   }
   function ensureCtx(){
@@ -236,7 +239,10 @@
           ctx.resume().then(function(){ startBuffer(ctx); }, function(){ startBuffer(ctx); });
         }catch(e){ startBuffer(ctx); }
       }
-    }else if(!decoding){
+    }else if(decoding){
+      /* 音频还在解码：记下这次敲击，解码完立刻补播 */
+      pendingPlay=true;
+    }else{
       var raw=rawData();
       if(raw){
         decoding=true;
