@@ -163,10 +163,20 @@
     }catch(e){ actx=null; }
   }
 
+  var primed=false;
   function unlockAudio(){
     ensureAudio();
     if(actx && actx.state==='suspended'){
       try{ actx.resume(); }catch(e){}
+    }
+    /* 第一次触摸时先播一个静音帧，把 iOS 的音频通道彻底唤醒 */
+    if(actx && !primed){
+      try{
+        var b=actx.createBuffer(1,1,22050);
+        var s=actx.createBufferSource();
+        s.buffer=b; s.connect(actx.destination); s.start(0);
+        primed=true;
+      }catch(e){}
     }
   }
 
@@ -240,7 +250,8 @@
     count=0;countEl.textContent='0';persist();
   });
 
-  unlockAudio();
+  /* 页面加载时先把音频取下来解码，等点击时直接播放 */
+  ensureAudio();
 })();
 </script>
 </body>
